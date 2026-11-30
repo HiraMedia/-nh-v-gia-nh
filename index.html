@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Family Locator – Gia Đình Bên Nhau</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#1E88E5" />
+
+  <!-- Bản đồ Leaflet -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Font & Icon -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- MÀN HÌNH ĐĂNG NHẬP / ĐĂNG KÝ -->
+  <div id="auth-screen" class="screen active">
+    <div class="auth-box">
+      <div class="auth-logo">
+        <i class="fa-solid fa-location-dot"></i>
+        <h1>Family Locator</h1>
+        <p>Gia Đình Bên Nhau</p>
+      </div>
+
+      <h2 id="auth-title">Đăng nhập</h2>
+
+      <div id="register-fields" class="hidden">
+        <input type="text" id="auth-name" placeholder="Họ và tên (VD: Bố, Mẹ, Minh...)" />
+        <input type="tel" id="auth-phone" placeholder="Số điện thoại" />
+      </div>
+
+      <input type="email" id="auth-email" placeholder="Email" />
+      <input type="password" id="auth-password" placeholder="Mật khẩu (tối thiểu 6 ký tự)" />
+
+      <label id="consent-row" class="consent-row hidden">
+        <input type="checkbox" id="auth-consent" />
+        <span>Tôi tự nguyện đồng ý chia sẻ vị trí với nhóm gia đình và biết rằng có thể tắt bất cứ lúc nào.</span>
+      </label>
+
+      <button id="auth-submit-btn" class="btn-primary">Đăng nhập</button>
+      <p id="auth-toggle-btn" class="link-text">Chưa có tài khoản? Đăng ký ngay</p>
+    </div>
+  </div>
+
+  <!-- ỨNG DỤNG CHÍNH -->
+  <div id="app-screen" class="screen">
+    <!-- Thanh trạng thái chia sẻ vị trí -->
+    <div id="privacy-banner" class="privacy-banner">
+      <i class="fa-solid fa-satellite-dish"></i>
+      <span id="privacy-banner-text">Đang tải vị trí...</span>
+    </div>
+
+    <!-- TAB 1: BẢN ĐỒ -->
+    <section id="tab-map" class="tab-content active">
+      <div id="map"></div>
+
+      <!-- Thẻ chi tiết khi bấm vào 1 thành viên -->
+      <div id="member-detail-card" class="detail-card hidden">
+        <div class="detail-header">
+          <strong id="detail-name">Tên</strong>
+          <button id="close-detail-btn" class="icon-btn"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <p id="detail-status" class="sub-text"></p>
+        <div class="detail-actions">
+          <button id="btn-directions" class="btn-chip"><i class="fa-solid fa-diamond-turn-right"></i> Chỉ đường</button>
+          <button id="btn-history" class="btn-chip secondary"><i class="fa-solid fa-route"></i> Lịch sử</button>
+        </div>
+      </div>
+
+      <!-- Nút nổi Check-in & SOS -->
+      <div class="floating-actions">
+        <button id="btn-checkin" class="btn-checkin"><i class="fa-solid fa-circle-check"></i> Check-in</button>
+        <button id="btn-sos" class="btn-sos"><i class="fa-solid fa-triangle-exclamation"></i> SOS</button>
+      </div>
+
+      <!-- Danh sách thành viên phía dưới bản đồ -->
+      <div class="bottom-sheet">
+        <div class="sheet-header">
+          <h3 id="map-family-name">Thành viên gia đình</h3>
+        </div>
+        <div id="map-member-list" class="member-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: GIA ĐÌNH -->
+    <section id="tab-family" class="tab-content page-pad">
+      <h2 class="page-title">Quản lý Gia đình</h2>
+
+      <!-- Khi chưa có nhóm -->
+      <div id="no-family-view">
+        <div class="card">
+          <h3>Tạo nhóm gia đình mới</h3>
+          <input type="text" id="new-family-name" placeholder="Tên nhóm (VD: Gia đình nhỏ)" />
+          <button id="btn-create-family" class="btn-primary">Tạo nhóm</button>
+        </div>
+        <div class="card">
+          <h3>Tham gia bằng mã mời</h3>
+          <input type="text" id="join-code-input" placeholder="Nhập mã 6 ký tự (VD: AB12CD)" />
+          <button id="btn-join-family" class="btn-primary secondary">Tham gia nhóm</button>
+        </div>
+      </div>
+
+      <!-- Khi đã có nhóm -->
+      <div id="has-family-view" class="hidden">
+        <div class="card center">
+          <p class="sub-text">Mã mời thành viên</p>
+          <div id="family-invite-code" class="invite-code">------</div>
+          <button id="btn-copy-code" class="btn-primary">Sao chép mã mời</button>
+        </div>
+
+        <div class="card">
+          <h3>Địa điểm an toàn (Nhà, Trường, Công ty)</h3>
+          <input type="text" id="safe-zone-name" placeholder="Tên địa điểm tại vị trí hiện tại..." />
+          <button id="btn-add-zone" class="btn-primary">Lưu vị trí hiện tại làm vùng an toàn</button>
+          <ul id="safe-zone-list" class="simple-list"></ul>
+        </div>
+
+        <div class="card">
+          <h3>Danh sách thành viên</h3>
+          <div id="family-member-manage"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: THÔNG BÁO -->
+    <section id="tab-notifications" class="tab-content page-pad">
+      <h2 class="page-title">Thông báo & Cảnh báo</h2>
+      <div id="alerts-list"></div>
+    </section>
+
+    <!-- TAB 4: CÁ NHÂN -->
+    <section id="tab-profile" class="tab-content page-pad">
+      <h2 class="page-title">Cá nhân & Quyền riêng tư</h2>
+      <div class="card center">
+        <img id="profile-avatar" class="profile-avatar" src="" alt="Avatar" />
+        <h3 id="profile-name"></h3>
+        <p id="profile-info" class="sub-text"></p>
+      </div>
+
+      <div class="card">
+        <label class="switch-row">
+          <span>Chia sẻ vị trí thời gian thực</span>
+          <input type="checkbox" id="toggle-sharing" />
+        </label>
+        <label class="switch-row">
+          <span>Hiển thị mức pin điện thoại</span>
+          <input type="checkbox" id="toggle-battery" />
+        </label>
+        <label class="switch-row">
+          <span>Cho phép xem lịch sử di chuyển</span>
+          <input type="checkbox" id="toggle-history" />
+        </label>
+      </div>
+
+      <button id="btn-logout" class="btn-danger">Đăng xuất</button>
+    </section>
+
+    <!-- THANH MENU DƯỚI CÙNG (4 TAB) -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="tab-map">
+        <i class="fa-solid fa-map-location-dot"></i>
+        <span>Bản đồ</span>
+      </button>
+      <button class="nav-btn" data-tab="tab-family">
+        <i class="fa-solid fa-users"></i>
+        <span>Gia đình</span>
+      </button>
+      <button class="nav-btn" data-tab="tab-notifications">
+        <i class="fa-solid fa-bell"></i>
+        <span>Thông báo</span>
+      </button>
+      <button class="nav-btn" data-tab="tab-profile">
+        <i class="fa-solid fa-user"></i>
+        <span>Cá nhân</span>
+      </button>
+    </nav>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

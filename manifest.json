@@ -1,0 +1,15 @@
+{
+  "name": "Family Locator – Gia Đình Bên Nhau",
+  "short_name": "Gia Đình",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F0F6FC",
+  "theme_color": "#1E88E5",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/854/854878.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
